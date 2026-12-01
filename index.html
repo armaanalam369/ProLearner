@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WiseChoice ApexPrep — Competitive Exam Engine (v1.9)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Sticky Top Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="sidebarToggle" class="icon-btn" aria-label="Toggle Navigation">☰</button>
+      <div class="brand">
+        <span class="brand-badge">WC</span>
+        <div>
+          <h1>ApexPrep <span class="version-pill" id="appVersionBadge">v1.9</span></h1>
+          <small id="dbSummaryBadge">10 PDFs • 1,000 Questions Loaded</small>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="quick-ribbon" id="resumeBanner" style="display:none;">
+        <span>⏸ Unfinished Test</span>
+        <button class="btn btn-xs btn-gold" onclick="App.resumeSavedTest()">Resume</button>
+      </div>
+      <button class="icon-btn" id="themeToggle" title="Toggle Dark/Light Theme">🌓</button>
+      <button class="btn btn-sm btn-primary" onclick="App.navigate('start-test')">▶ Start Test</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Responsive Sidebar Navigation (10 Dedicated Views) -->
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard">🏠 <span>Home Dashboard</span></button>
+        <button class="nav-item" data-view="start-test">🎯 <span>Start Test</span></button>
+        <button class="nav-item" data-view="question-bank">📚 <span>Question Bank</span></button>
+        <button class="nav-item" data-view="smart-notes">📝 <span>Smart Notes</span></button>
+        <button class="nav-item" data-view="wrong-questions">❌ <span>Wrong Questions</span> <span class="nav-count" id="navWrongCount">0</span></button>
+        <button class="nav-item" data-view="revision-centre">🧠 <span>Revision Centre</span> <span class="nav-count due" id="navDueCount">0</span></button>
+        <button class="nav-item" data-view="analytics">📊 <span>Performance Analytics</span></button>
+        <button class="nav-item" data-view="bookmarks">🔖 <span>Bookmarks</span> <span class="nav-count" id="navBookmarkCount">0</span></button>
+        <button class="nav-item" data-view="history">🕒 <span>Test History</span></button>
+        <button class="nav-item" data-view="settings">⚙️ <span>Settings & Backup</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="progress-label">
+          <span>40-PDF Goal Progress</span>
+          <span id="pdfProgressText">10 / 40 PDFs</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="pdfProgressFill" style="width: 25%;"></div></div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content" id="mainContent">
+      <!-- 1. HOME DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero-card">
+          <div>
+            <span class="chip">SSC • RRB • WBPSC • WBCS Engine</span>
+            <h2>Cumulative Exam Mastery Hub</h2>
+            <p id="heroSubtitle">10 Mock Tests (1,000 Verified Questions & 63 Topper Smart Notes) active across History, Geography, Polity, Physics, Chemistry, Biology, Economics, Current Affairs, English & Mathematics.</p>
+          </div>
+          <div class="hero-actions">
+            <button class="btn btn-gold" onclick="App.startQuickMode('full')">Full-Length Mock</button>
+            <button class="btn btn-outline-light" onclick="App.startQuickMode('revision')">Due Revisions (<span id="heroDueCount">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Question Bank</span>
+            <strong class="kpi-val" id="kpiTotalQ">1000</strong>
+            <span class="kpi-sub" id="kpiPdfCount">10 PDFs Integrated</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Overall Accuracy</span>
+            <strong class="kpi-val" id="kpiAccuracy">0%</strong>
+            <span class="kpi-sub" id="kpiAttempted">0 Questions Attempted</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Active Weak Pool</span>
+            <strong class="kpi-val text-danger" id="kpiWeakPool">0</strong>
+            <span class="kpi-sub">Spaced Repetition Tracked</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Mastered Concepts</span>
+            <strong class="kpi-val text-success" id="kpiMastered">0</strong>
+            <span class="kpi-sub">5-Stage Verified</span>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>📦 Integrated PDF Repository</h3>
+              <span class="chip">Progressive Architecture</span>
+            </div>
+            <div id="integratedPdfList" class="list-stack"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>⚡ Quick Launch Modes</h3>
+              <span class="chip">8 Exam Modes</span>
+            </div>
+            <div class="mode-mini-grid">
+              <button class="mode-tile" onclick="App.startQuickMode('full')"><strong>Full-Length Test</strong><small>Exam simulation</small></button>
+              <button class="mode-tile" onclick="App.startQuickMode('practice')"><strong>Practice Mode</strong><small>Instant explanations</small></button>
+              <button class="mode-tile" onclick="App.startQuickMode('random')"><strong>Random Blitz</strong><small>Shuffled mix</small></button>
+              <button class="mode-tile" onclick="App.startQuickMode('mistakes')"><strong>Previous Mistakes</strong><small>Fix weak spots</small></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. START TEST CONFIGURATOR & LIVE EXAM ENGINE -->
+      <section id="view-start-test" class="view">
+        <!-- Test Configurator -->
+        <div id="testConfigPanel" class="card">
+          <div class="card-header">
+            <h2>🎯 Configure Test Session</h2>
+            <span class="chip">8 Modes Supported</span>
+          </div>
+
+          <div class="animated-tabs" id="modeTabs">
+            <button class="tab-btn active" data-mode="full">Full-Length</button>
+            <button class="tab-btn" data-mode="practice">Practice</button>
+            <button class="tab-btn" data-mode="topic">Topic-Wise</button>
+            <button class="tab-btn" data-mode="pdf">PDF-Wise</button>
+            <button class="tab-btn" data-mode="random">Random</button>
+            <button class="tab-btn" data-mode="custom">Custom</button>
+            <button class="tab-btn" data-mode="mistakes">Previous Mistakes</button>
+            <button class="tab-btn" data-mode="revision">Revision (SRS)</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Select PDF Source</label>
+              <select id="cfgPdfSelect"><option value="ALL">All Integrated Sources</option></select>
+            </div>
+            <div class="form-group">
+              <label>Select Subject / Topic</label>
+              <select id="cfgTopicSelect"><option value="ALL">All Topics</option></select>
+            </div>
+            <div class="form-group">
+              <label>Number of Questions</label>
+              <input type="number" id="cfgQuestionCount" min="1" max="1000" value="25" />
+            </div>
+            <div class="form-group">
+              <label>Duration (Minutes, 0 = Untimed)</label>
+              <input type="number" id="cfgDuration" min="0" max="300" value="30" />
+            </div>
+            <div class="form-group">
+              <label>Positive Marks / Question</label>
+              <input type="number" id="cfgPosMarks" step="0.25" value="1" />
+            </div>
+            <div class="form-group">
+              <label>Negative Marking / Wrong</label>
+              <select id="cfgNegMarks">
+                <option value="0">0 (No Negative)</option>
+                <option value="0.25" selected>0.25 (1/4th — WBPSC Standard)</option>
+                <option value="0.33">0.33 (1/3rd)</option>
+                <option value="0.50">0.50 (1/2)</option>
+                <option value="0.66">0.66 (2/3rd)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <label class="switch-label"><input type="checkbox" id="cfgShuffleQ" checked /> Shuffle Questions</label>
+            <label class="switch-label"><input type="checkbox" id="cfgShuffleOpt" /> Shuffle Options</label>
+            <label class="switch-label"><input type="checkbox" id="cfgInstantExp" /> Instant Explanations (Practice)</label>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn btn-primary btn-lg" onclick="App.launchConfiguredTest()">🚀 Launch Examination</button>
+          </div>
+        </div>
+
+        <!-- Active Exam Interface -->
+        <div id="activeExamPanel" style="display:none;">
+          <div class="exam-header-bar">
+            <div>
+              <span class="chip" id="examModeBadge">Full-Length</span>
+              <strong id="examQuestionCounter">Question 1 of 25</strong>
+              <small id="examSourceTag" class="muted"></small>
+            </div>
+            <div class="exam-controls-right">
+              <div class="timer-box" id="examTimerDisplay">⏱ 30:00</div>
+              <button class="btn btn-sm btn-outline" id="paletteDrawerBtn" onclick="App.togglePalette()">Grid ☰</button>
+              <button class="btn btn-sm btn-danger" onclick="App.confirmSubmitTest()">Submit Test</button>
+            </div>
+          </div>
+
+          <div class="progress-bar thin"><div class="progress-fill" id="examProgressFill" style="width:0%"></div></div>
+
+          <div class="exam-workspace">
+            <div class="question-stage card">
+              <div class="q-meta-row">
+                <span class="badge" id="qSubjectBadge">Subject</span>
+                <span class="badge outline" id="qTopicBadge">Topic</span>
+                <button class="icon-btn" id="qBookmarkBtn" onclick="App.toggleCurrentBookmark()" title="Bookmark Question">☆</button>
+              </div>
+
+              <div class="q-text" id="qTextDisplay">Question text loads here...</div>
+              <div class="options-list" id="qOptionsContainer"></div>
+
+              <div class="instant-explanation" id="instantExplanationBox" style="display:none;"></div>
+
+              <div class="q-footer-controls">
+                <div class="left-btns">
+                  <button class="btn btn-outline" onclick="App.markForReview()">🟣 Mark for Review</button>
+                  <button class="btn btn-outline" onclick="App.clearCurrentResponse()">Clear Response</button>
+                </div>
+                <div class="right-btns">
+                  <button class="btn btn-outline" id="btnPrevQ" onclick="App.prevQuestion()">← Previous</button>
+                  <button class="btn btn-primary" id="btnNextQ" onclick="App.nextQuestion()">Save & Next →</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5-State Color-Coded Question Palette -->
+            <aside class="palette-panel card" id="questionPalettePanel">
+              <h4>Question Palette</h4>
+              <div class="palette-legend">
+                <span><i class="dot ans"></i> Answered (<b id="cntAns">0</b>)</span>
+                <span><i class="dot not-ans"></i> Not Answered (<b id="cntNotAns">0</b>)</span>
+                <span><i class="dot rev"></i> Marked (<b id="cntRev">0</b>)</span>
+                <span><i class="dot ans-rev"></i> Ans + Marked (<b id="cntAnsRev">0</b>)</span>
+                <span><i class="dot not-vis"></i> Not Visited (<b id="cntNotVis">0</b>)</span>
+              </div>
+              <div class="palette-grid" id="paletteGrid"></div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- Post-Test Detailed Solution & Scorecard -->
+        <div id="testResultPanel" style="display:none;" class="card"></div>
+      </section>
+
+      <!-- 3. QUESTION BANK EXPLORER -->
+      <section id="view-question-bank" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>📚 Cumulative Question Bank</h2>
+            <span class="chip" id="qbCountChip">1,000 Questions</span>
+          </div>
+          <div class="filter-bar">
+            <input type="search" id="qbSearchInput" placeholder="Search by keyword, ID, or fact..." oninput="App.renderQuestionBank()" />
+            <select id="qbPdfFilter" onchange="App.renderQuestionBank()"><option value="ALL">All PDFs</option></select>
+            <select id="qbSubjectFilter" onchange="App.renderQuestionBank()"><option value="ALL">All Subjects</option></select>
+          </div>
+          <div id="qbListContainer" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- 4. INBUILT PREMIUM SMART NOTES -->
+      <section id="view-smart-notes" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>📝 Topper-Curated Smart Notes</h2>
+            <div class="btn-group">
+              <button class="btn btn-sm btn-outline" id="toggleOneLinerMode" onclick="App.toggleNotesOneLiner()">⚡ One-Liner Mode</button>
+              <button class="btn btn-sm btn-outline" onclick="window.print()">🖨 Print Notes</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <input type="search" id="notesSearchInput" placeholder="Search dates, articles, personalities, mnemonics..." oninput="App.renderNotes()" />
+            <select id="notesPdfFilter" onchange="App.renderNotes()"><option value="ALL">All PDFs</option></select>
+            <select id="notesCategoryFilter" onchange="App.renderNotes()">
+              <option value="ALL">All Note Categories</option>
+              <option value="Subject & Topic Notes">Subject & Topic Notes</option>
+              <option value="One-Liners">High-Yield One-Liners</option>
+              <option value="Dates & Years">Important Dates & Years</option>
+              <option value="Personalities & Places">Personalities, Places & Books</option>
+              <option value="Constitutional & Static Facts">Constitutional & Historical Facts</option>
+              <option value="Confusing Facts & Comparisons">Confusing Facts & Comparisons</option>
+            </select>
+          </div>
+
+          <div class="progress-label">
+            <span>Notes Revision Coverage</span>
+            <span id="notesReadProgress">0 / 63 Reviewed</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="notesProgressFill" style="width:0%"></div></div>
+
+          <div id="notesContainer" class="notes-grid"></div>
+        </div>
+      </section>
+
+      <!-- 5. WRONG QUESTIONS COLLECTION -->
+      <section id="view-wrong-questions" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>❌ Wrong Questions & Mistake Log</h2>
+              <p class="muted">Automatically captures incorrect attempts. Remains active until 5-stage mastery is achieved.</p>
+            </div>
+            <button class="btn btn-danger" onclick="App.startQuickMode('mistakes')">Retry All Active Mistakes</button>
+          </div>
+          <div id="wrongQuestionsContainer" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- 6. SPACED REPETITION REVISION CENTRE -->
+      <section id="view-revision-centre" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>🧠 Spaced Repetition Revision Centre</h2>
+              <p class="muted">Intervals: Same Day → +1 Day → +3 Days → +7 Days → +14 Days (Mastered)</p>
+            </div>
+            <button class="btn btn-primary" onclick="App.startQuickMode('revision')">Start Due Revision Test</button>
+          </div>
+          <div class="srs-stage-bar" id="srsStageSummary"></div>
+          <div id="revisionQueueContainer" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- 7. PERFORMANCE ANALYTICS DASHBOARD -->
+      <section id="view-analytics" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>📊 Real-Time Performance Analytics</h2>
+            <span class="chip">100% Calculated from Actual Attempts</span>
+          </div>
+          <div class="kpi-grid" id="analyticsKpiGrid"></div>
+          <div class="two-col-grid">
+            <div class="card inner-card">
+              <h3>Subject & Topic Accuracy</h3>
+              <div id="topicAccuracyBars" class="bar-chart-list"></div>
+            </div>
+            <div class="card inner-card">
+              <h3>PDF-Wise Performance</h3>
+              <div id="pdfAccuracyBars" class="bar-chart-list"></div>
+            </div>
+          </div>
+          <div class="two-col-grid">
+            <div class="card inner-card">
+              <h3>📈 Score & Accuracy Trend</h3>
+              <canvas id="trendCanvas" width="500" height="220"></canvas>
+            </div>
+            <div class="card inner-card">
+              <h3>🐢 Slowest Solved Questions & Weak Zones</h3>
+              <div id="slowQuestionsList" class="list-stack"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. BOOKMARKS -->
+      <section id="view-bookmarks" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>🔖 Bookmarked Questions & Notes</h2>
+            <button class="btn btn-sm btn-primary" onclick="App.startBookmarkedQuiz()">Test Bookmarked Questions</button>
+          </div>
+          <div id="bookmarksContainer" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- 9. TEST HISTORY -->
+      <section id="view-history" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>🕒 Examination History & Reports</h2>
+          </div>
+          <div id="historyContainer" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- 10. SETTINGS & BACKUP -->
+      <section id="view-settings" class="view">
+        <div class="card">
+          <h2>⚙️ Data Persistence, Backup & Integration Status</h2>
+          <div class="two-col-grid">
+            <div class="card inner-card">
+              <h3>💾 JSON Backup & Restore</h3>
+              <p class="muted">Export your complete attempt history, spaced-repetition schedule, bookmarks, and notes progress.</p>
+              <div class="btn-group">
+                <button class="btn btn-primary" onclick="App.exportBackupJSON()">⬇ Export Backup JSON</button>
+                <label class="btn btn-outline file-label">
+                  ⬆ Import Backup JSON
+                  <input type="file" accept=".json" onchange="App.importBackupJSON(event)" hidden />
+                </label>
+              </div>
+            </div>
+            <div class="card inner-card">
+              <h3>⚠️ Danger Zone</h3>
+              <p class="muted">Clear local progress statistics while preserving the integrated PDF question bank.</p>
+              <button class="btn btn-danger" onclick="App.resetUserProgress()">Reset Attempt & SRS Data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Action Button (Quick Revision) -->
+  <button class="fab" onclick="App.startQuickMode('revision')" title="Quick Revision Session">🧠</button>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Modular Data Registry & Integrated PDF Scripts (v1.9: PDF-1 through PDF-10) -->
+  <script src="data/manifest.js"></script>
+  <script src="data/DATA_PDF-1.js"></script>
+  <script src="data/DATA_PDF-2.js"></script>
+  <script src="data/DATA_PDF-3.js"></script>
+  <script src="data/DATA_PDF-4.js"></script>
+  <script src="data/DATA_PDF-5.js"></script>
+  <script src="data/DATA_PDF-6.js"></script>
+  <script src="data/DATA_PDF-7.js"></script>
+  <script src="data/DATA_PDF-8.js"></script>
+  <script src="data/DATA_PDF-9.js"></script>
+  <script src="data/DATA_PDF-10.js"></script>
+  <!-- Future PDFs (PDF-11 to PDF-40) load sequentially right below -->
+  <script src="app.js"></script>
+</body>
+</html>
